@@ -1,5 +1,8 @@
+from types import SimpleNamespace
+
 from scanner.detector import (
     detect_sql_errors,
+    detect_boolean_difference,
     calculate_confidence,
     classify_finding
 )
@@ -61,3 +64,91 @@ def test_classification():
     )
 
     assert result["finding"] == "Possible SQL Injection"
+
+
+def test_boolean_detection_true_and_false_responses():
+    baseline = SimpleNamespace(
+        text="<pre>ID: 1<br />First name: admin<br />Surname: admin</pre>"
+    )
+
+    true_response = SimpleNamespace(
+        text="<pre>ID: 1' AND '1'='1<br />First name: admin<br />Surname: admin</pre>"
+    )
+
+    false_response = SimpleNamespace(
+        text="<div>No SQL result section</div>"
+    )
+
+    result = detect_boolean_difference(
+        baseline,
+        true_response,
+        false_response
+    )
+
+    assert result is True
+
+
+def test_boolean_detection_rejects_different_true_result():
+    baseline = SimpleNamespace(
+        text="<pre>ID: 1<br />First name: admin<br />Surname: admin</pre>"
+    )
+
+    true_response = SimpleNamespace(
+        text="<pre>ID: 2<br />First name: user<br />Surname: test</pre>"
+    )
+
+    false_response = SimpleNamespace(
+        text="<div>No SQL result section</div>"
+    )
+
+    result = detect_boolean_difference(
+        baseline,
+        true_response,
+        false_response
+    )
+
+    assert result is False
+
+
+def test_boolean_detection_rejects_missing_baseline():
+    baseline = SimpleNamespace(
+        text="<div>No SQL result section</div>"
+    )
+
+    true_response = SimpleNamespace(
+        text="<pre>ID: 1<br />First name: admin<br />Surname: admin</pre>"
+    )
+
+    false_response = SimpleNamespace(
+        text="<div>No SQL result section</div>"
+    )
+
+    result = detect_boolean_difference(
+        baseline,
+        true_response,
+        false_response
+    )
+
+    assert result is False
+
+
+def test_boolean_detection_rejects_matching_false_result():
+    baseline = SimpleNamespace(
+        text="<pre>ID: 1<br />First name: admin<br />Surname: admin</pre>"
+    )
+
+    true_response = SimpleNamespace(
+        text="<pre>ID: 1' AND '1'='1<br />First name: admin<br />Surname: admin</pre>"
+    )
+
+    false_response = SimpleNamespace(
+        text="<pre>ID: 2<br />First name: admin<br />Surname: admin</pre>"
+    )
+
+    result = detect_boolean_difference(
+        baseline,
+        true_response,
+        false_response
+    )
+
+    assert result is False

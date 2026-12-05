@@ -12,11 +12,11 @@ ERROR_PAYLOADS = [
 BOOLEAN_PAYLOADS = [
     {
         "name": "boolean_true",
-        "value": "1 AND 1=1"
+        "value": "1' AND '1'='1"
     },
     {
         "name": "boolean_false",
-        "value": "1 AND 1=2"
+        "value": "1' AND '1'='2"
     }
 ]
 

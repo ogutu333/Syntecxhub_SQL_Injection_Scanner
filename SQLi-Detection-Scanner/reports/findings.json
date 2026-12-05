@@ -1,7 +1,30 @@
 {
     "target": "http://127.0.0.1:4280/vulnerabilities/sqli/",
-    "scan_duration": 5.03,
+    "scan_duration": 5.05,
     "total_parameters": 1,
-    "total_findings": 0,
-    "findings": []
+    "total_findings": 2,
+    "findings": [
+        {
+            "parameter": "id",
+            "detection_method": "Error-based",
+            "finding": "Possible SQL Injection",
+            "severity": "Requires review",
+            "confidence": "Requires validation",
+            "evidence": [
+                "sql syntax"
+            ],
+            "http_status": 200,
+            "validation_status": "Requires manual validation"
+        },
+        {
+            "parameter": "id",
+            "detection_method": "Boolean-based",
+            "finding": "Possible SQL Injection",
+            "severity": "Requires review",
+            "confidence": "Requires validation",
+            "evidence": "Baseline and TRUE responses returned matching SQL results, while the FALSE response differed.",
+            "http_status": 200,
+            "validation_status": "Requires manual validation"
+        }
+    ]
 }

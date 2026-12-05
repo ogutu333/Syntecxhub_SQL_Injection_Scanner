@@ -243,10 +243,20 @@ class SQLiScanner:
             if response is None:
                 continue
 
-            errors = detect_sql_errors(
+            baseline_errors = detect_sql_errors(
+                baseline.text,
+                signatures
+            )
+
+            tested_errors = detect_sql_errors(
                 response.text,
                 signatures
             )
+
+            errors = [
+                error for error in tested_errors
+                if error not in baseline_errors
+            ]
 
             if errors:
 
@@ -283,6 +293,7 @@ class SQLiScanner:
         if true_response and false_response:
 
             detected = detect_boolean_difference(
+                baseline,
                 true_response,
                 false_response
             )
@@ -295,8 +306,11 @@ class SQLiScanner:
                     "finding": "Possible SQL Injection",
                     "severity": "Requires review",
                     "confidence": "Requires validation",
-                    "evidence":
-                        "True and false test responses differ",
+                    "evidence": (
+                        "Baseline and TRUE responses returned "
+                        "matching SQL results, while the FALSE "
+                        "response differed."
+                    ),
                     "http_status":
                         false_response.status_code,
                     "validation_status":
