@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+venv/
+.env/
+.venv/
+
+# IDE files
+.vscode/
+.idea/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/*.log
+!logs/.gitkeep
+
+# Generated reports
+reports/findings.json
+reports/findings.csv
+!reports/.gitkeep
+
+# Sensitive configuration
+.env
+*.secret
+
+# Local vulnerable testing environment
+DVWA/
