@@ -1,7 +1,7 @@
 {
-    "target": "",
-    "scan_duration": 0,
-    "total_parameters": 0,
+    "target": "http://127.0.0.1:4280/vulnerabilities/sqli/",
+    "scan_duration": 5.03,
+    "total_parameters": 1,
     "total_findings": 0,
     "findings": []
 }

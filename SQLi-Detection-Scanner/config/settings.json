@@ -3,7 +3,7 @@
     "parameters": [
         "id"
     ],
-    "workers": 3,
+    "workers": 1,
     "delay": 1.0,
     "timeout": 5
 }
