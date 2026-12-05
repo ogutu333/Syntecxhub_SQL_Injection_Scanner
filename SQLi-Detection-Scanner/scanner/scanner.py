@@ -144,7 +144,6 @@ class SQLiScanner:
 
         security_url = f"{self.base_url}/security.php"
 
-        # First, retrieve the security form and its CSRF token
         security_page = self.session.get(
             security_url,
             timeout=self.timeout
@@ -164,7 +163,6 @@ class SQLiScanner:
 
         security_token = security_token_match.group(1)
 
-        # Submit the security level change
         security_response = self.session.post(
             security_url,
             data={
@@ -177,18 +175,17 @@ class SQLiScanner:
 
         security_response.raise_for_status()
 
-        # Verify that DVWA actually changed the security level
-	level_match = re.search(
-	    r"Security level is currently:\s*<em>(\w+)</em>",
-	    security_response.text,
-	    re.IGNORECASE
-	)
+        level_match = re.search(
+            r"Security level is currently:\s*<em>(\w+)</em>",
+            security_response.text,
+            re.IGNORECASE
+        )
 
-	if not level_match or level_match.group(1).lower() != "low":
-	    raise RuntimeError(
-		"Could not set DVWA security level to low."
-		"Check the security settings."
-	    )
+        if not level_match or level_match.group(1).lower() != "low":
+            raise RuntimeError(
+                "Could not set DVWA security level to Low. "
+                "Check the security settings."
+            )
 
         logger.info("DVWA security level verified: Low")
 
