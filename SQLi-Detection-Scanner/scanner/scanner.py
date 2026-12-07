@@ -226,8 +226,21 @@ class SQLiScanner:
 
         baseline = self.send_request(parameter, "1")
 
+        # Track failed requests separately from security findings
+        failed_requests = []
+
         if baseline is None:
-            return []
+            logger.error(
+                "Baseline request failed for parameter %s",
+                parameter,
+            )
+
+            return {
+                "parameter": parameter,
+                "status": "Failed",
+                "errors": ["Baseline request failed"],
+                "findings": []
+            }
 
         signatures = get_error_signatures()
 
@@ -256,6 +269,9 @@ class SQLiScanner:
             )
 
             if response is None:
+                failed_requests.append(
+                    f"Error-based test failed for payload: {payload}"
+                )
                 continue
 
             tested_errors = detect_sql_errors(
@@ -300,6 +316,16 @@ class SQLiScanner:
             boolean_tests[1]["value"]
         )
 
+        if true_response is None:
+            failed_requests.append(
+                "Boolean TRUE testrequest failed"
+            )
+
+        if false_response is None:
+            failed_requests.append(
+                "Boolean FALSE test request failed"
+            )
+
         if true_response is not None and false_response is not None:
 
             boolean_detected = detect_boolean_difference(
@@ -325,48 +351,70 @@ class SQLiScanner:
                )
 
         # -----------------------------------
+        # Determine parameter scan status
+        # -----------------------------------
+
+        parameter_status = (
+            "Incomplete" if failed_requests else "Completed"
+        )
+
+        if failed_requests:
+            logger.warning(
+                "Scan incomplete for parameter %s",
+                parameter
+            )
+
+        # -----------------------------------
         # Combined Finding and confidence
         # -----------------------------------
 
-        if not error_detected and not boolean_detected:
-           return []
+        findings = []
 
-        classification = classify_finding(
-           error_detected,
-           boolean_detected
-        )
+        if error_detected or boolean_detected:
 
-        confidence = calculate_confidence(
-           error_detected,
-           boolean_detected
-        )
+            classification = classify_finding(
+                error_detected,
+                boolean_detected
+            )
 
-        detection_methods = []
+            confidence = calculate_confidence(
+                error_detected,
+                boolean_detected
+            )
 
-        if error_detected:
-           detection_methods.append("Error-based")
+            detection_methods = []
 
-        if boolean_detected:
-           detection_methods.append("Boolean-based")
+            if error_detected:
+                detection_methods.append("Error-based")
 
-        http_status = (
-           boolean_status
-           if boolean_status is not None
-           else error_status
-        )
+            if boolean_detected:
+                detection_methods.append("Boolean-based")
 
-        finding = {
-           "parameter": parameter,
-           "detection_method": ", ".join(detection_methods),
-           "finding": classification["finding"],
-           "severity": classification["severity"],
-           "confidence": confidence,
-           "evidence": evidence,
-           "http_status": http_status,
-           "validation_status": classification["status"]
+            http_status = (
+                boolean_status
+                if boolean_status is not None
+                else error_status
+            )
+
+            finding = {
+                "parameter": parameter,
+                "detection_method": ", ".join(detection_methods),
+                "finding": classification["finding"],
+                "severity": classification["severity"],
+                "confidence": confidence,
+                "evidence": evidence,
+                "http_status": http_status,
+                "validation_status": classification["status"]
+             }
+
+             findings.append(finding)
+
+        return {
+            "parameter": parameter,
+            "status": parameter_status,
+            "errors": failed_requests,
+            "findings": findings
         }
-
-        return [finding]
 
     def scan(self):
 
