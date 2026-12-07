@@ -152,3 +152,47 @@ def test_boolean_detection_rejects_matching_false_result():
     )
 
     assert result is False
+
+
+def test_confidence_low():
+
+    result = calculate_confidence(
+        False,
+        False
+    )
+
+    assert result == "Low"
+
+
+def test_confidence_boolean_only():
+
+    result = calculate_confidence(
+        False,
+        True
+    )
+
+    assert result == "Medium"
+
+
+def test_classification_with_both_detection_methods():
+
+    result = classify_finding(
+        True,
+        True
+    )
+
+    assert result["finding"] == "Possible SQL Injection"
+    assert result["severity"] == "Requires review"
+    assert result["status"] == "Requires manual validation"
+
+
+def test_classification_without_indicators():
+
+    result = classify_finding(
+        False,
+        False
+    )
+
+    assert result["finding"] == "No SQL Injection indicator detected"
+    assert result["severity"] == "Informational"
+    assert result["status"] == "No indicator observed"

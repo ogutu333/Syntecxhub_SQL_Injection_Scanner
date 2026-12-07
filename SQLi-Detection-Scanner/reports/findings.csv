@@ -1,3 +1,2 @@
 parameter,finding,detection_method,severity,confidence,evidence,http_status,validation_status
-id,Possible SQL Injection,Error-based,Requires review,Requires validation,sql syntax,200,Requires manual validation
-id,Possible SQL Injection,Boolean-based,Requires review,Requires validation,"Baseline and TRUE responses returned matching SQL results, while the FALSE response differed.",200,Requires manual validation
+id,Possible SQL Injection,"Error-based, Boolean-based",Requires review,High,"Error-based indicator: sql syntax; Boolean-based indicator: Baseline and TRUE responses returned matching SQL results, while the FALSE response differed.",200,Requires manual validation

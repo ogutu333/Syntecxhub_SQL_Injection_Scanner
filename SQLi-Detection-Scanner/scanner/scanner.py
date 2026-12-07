@@ -219,8 +219,6 @@ class SQLiScanner:
 
     def scan_parameter(self, parameter):
 
-        findings = []
-
         logger.info(
             "Scanning parameter: %s",
             parameter
@@ -229,9 +227,26 @@ class SQLiScanner:
         baseline = self.send_request(parameter, "1")
 
         if baseline is None:
-            return findings
+            return []
 
         signatures = get_error_signatures()
+
+        # Track whether each detection method finds an indicator.
+        error_detected = False
+        boolean_detected = False
+
+        evidence = []
+        error_status = None
+        boolean_status = None
+
+        # ---------------------------------
+        # Error-based detection
+        # ---------------------------------
+
+        baseline_errors = detect_sql_errors(
+            baseline.text,
+            signatures
+        )
 
         for payload in get_error_payloads():
 
@@ -243,22 +258,25 @@ class SQLiScanner:
             if response is None:
                 continue
 
-            baseline_errors = detect_sql_errors(
-                baseline.text,
-                signatures
-            )
-
             tested_errors = detect_sql_errors(
                 response.text,
                 signatures
             )
 
-            errors = [
+            new_errors = [
                 error for error in tested_errors
                 if error not in baseline_errors
             ]
 
-            if errors:
+            if new_errors:
+
+                error_detected = True
+                error_status = response.status_code
+
+                evidence.extend([
+                    f"Error-based indicator: {error}"
+                    for error in new_errors
+                ])
 
                 logger.warning(
                     "Database error indicator detected "
@@ -266,17 +284,9 @@ class SQLiScanner:
                     parameter
                 )
 
-                findings.append({
-                    "parameter": parameter,
-                    "detection_method": "Error-based",
-                    "finding": "Possible SQL Injection",
-                    "severity": "Requires review",
-                    "confidence": "Requires validation",
-                    "evidence": errors,
-                    "http_status": response.status_code,
-                    "validation_status":
-                        "Requires manual validation"
-                })
+        # -----------------------------------
+        # Boolean-based detection
+        # -----------------------------------
 
         boolean_tests = get_boolean_payloads()
 
@@ -290,34 +300,73 @@ class SQLiScanner:
             boolean_tests[1]["value"]
         )
 
-        if true_response and false_response:
+        if true_response is not None and false_response is not None:
 
-            detected = detect_boolean_difference(
+            boolean_detected = detect_boolean_difference(
                 baseline,
                 true_response,
                 false_response
             )
 
-            if detected:
+            if boolean_detected:
 
-                findings.append({
-                    "parameter": parameter,
-                    "detection_method": "Boolean-based",
-                    "finding": "Possible SQL Injection",
-                    "severity": "Requires review",
-                    "confidence": "Requires validation",
-                    "evidence": (
-                        "Baseline and TRUE responses returned "
-                        "matching SQL results, while the FALSE "
-                        "response differed."
-                    ),
-                    "http_status":
-                        false_response.status_code,
-                    "validation_status":
-                        "Requires manual validation"
-                })
+               boolean_status = false_response.status_code
 
-        return findings
+               evidence.append(
+                  "Boolean-based indicator: Baseline and TRUE "
+                  "responses returned matching SQL results, "
+                  "while the FALSE response differed."
+               )
+
+               logger.warning(
+                  "Boolean-based indicator detected "
+                  "in parameter %s",
+                  parameter
+               )
+
+        # -----------------------------------
+        # Combined Finding and confidence
+        # -----------------------------------
+
+        if not error_detected and not boolean_detected:
+           return []
+
+        classification = classify_finding(
+           error_detected,
+           boolean_detected
+        )
+
+        confidence = calculate_confidence(
+           error_detected,
+           boolean_detected
+        )
+
+        detection_methods = []
+
+        if error_detected:
+           detection_methods.append("Error-based")
+
+        if boolean_detected:
+           detection_methods.append("Boolean-based")
+
+        http_status = (
+           boolean_status
+           if boolean_status is not None
+           else error_status
+        )
+
+        finding = {
+           "parameter": parameter,
+           "detection_method": ", ".join(detection_methods),
+           "finding": classification["finding"],
+           "severity": classification["severity"],
+           "confidence": confidence,
+           "evidence": evidence,
+           "http_status": http_status,
+           "validation_status": classification["status"]
+        }
+
+        return [finding]
 
     def scan(self):
 

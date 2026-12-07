@@ -5,7 +5,6 @@ SQL injection detection logic.
 
 from scanner.response_analyzer import (
     find_error_signatures,
-    compare_responses,
     extract_sql_result
 )
 
