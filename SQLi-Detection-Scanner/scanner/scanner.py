@@ -364,9 +364,10 @@ class SQLiScanner:
                 parameter
             )
 
-        # -----------------------------------
+        
+        # ---------------------------------
         # Combined Finding and confidence
-        # -----------------------------------
+        # ---------------------------------
 
         findings = []
 
@@ -405,9 +406,9 @@ class SQLiScanner:
                 "evidence": evidence,
                 "http_status": http_status,
                 "validation_status": classification["status"]
-             }
+            }
 
-             findings.append(finding)
+            findings.append(finding)
 
         return {
             "parameter": parameter,
