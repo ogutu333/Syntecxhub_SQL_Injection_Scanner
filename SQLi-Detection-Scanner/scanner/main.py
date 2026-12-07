@@ -75,7 +75,15 @@ def main():
         "reports/findings.csv"
     )
 
-    print("\nScan completed.")
+    print("\nScan finished.")
+
+    print(
+        f"Scan status: {results['scan_status']}"
+    )
+
+    print(
+        f"Parameters assessed: {results['total_parameters']}"
+    )
 
     print(
         f"Findings: {results['total_findings']}"

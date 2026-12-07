@@ -419,12 +419,20 @@ class SQLiScanner:
 
     def scan(self):
 
+        # Reject scans without configured parameters
+        if not self.parameters:
+            raise ValueError(
+                "At least one parameter must be configured for scanning."
+            )
+
         logger.info("Starting SQL injection assessment")
 
         self.authenticate()
 
         start_time = time.time()
+
         all_findings = []
+        parameter_results = []
 
         with ThreadPoolExecutor(
             max_workers=self.workers
@@ -436,12 +444,35 @@ class SQLiScanner:
             )
 
             for result in results:
-                all_findings.extend(result)
+                # Collect individual parameter assessment details
+                parameter_results.append({
+                    "parameter": result["parameter"],
+                    "status": result["status"],
+                    "errors": result["errors"]
+                })
+
+                # Collect findings separately
+                all_findings.extend(result["findings"])
 
         duration = round(
             time.time() - start_time,
             2
         )
+
+        # Determine the overall scan status
+        statuses = [
+            result["status"]
+            for result in parameter_results
+        ]
+
+        if all(status == "Failed" for status in statuses):
+            scan_status = "Failed"
+
+        elif any(status != "Completed" for status in statuses):
+            scan_status = "Incomplete"
+
+        else:
+            scan_status = "Completed"
 
         logger.info(
             "Scan completed in %s seconds. Findings: %s",
@@ -452,8 +483,10 @@ class SQLiScanner:
         return {
             "target": self.target_url,
             "scan_duration": duration,
+            "scan_status": scan_status,
             "total_parameters": len(self.parameters),
             "total_findings": len(all_findings),
-            "findings": all_findings
+            "findings": all_findings,
+            "parameter_results": parameter_results
         }
 
